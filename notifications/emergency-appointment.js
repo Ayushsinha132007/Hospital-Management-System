@@ -20,11 +20,8 @@ class EmergencyAppointmentNotifier {
     validateAppointment(appointment);
     const eventKey = `emergency-appointment:${appointment.id}:created`;
 
-    const patientKey = `${eventKey}:patient`;
-    const doctorKey = `${eventKey}:doctor`;
-
     const [patient, doctor] = await Promise.all([
-      this.deliverOnce(patientKey, appointment.patientContact, () =>
+      this.deliverOnce(`${eventKey}:patient`, appointment.patientContact, () =>
         this.patientChannel.send({
           to: appointment.patientContact,
           template: "emergency-appointment-acknowledgement",
@@ -34,7 +31,7 @@ class EmergencyAppointmentNotifier {
           }
         })
       ),
-      this.deliverOnce(doctorKey, appointment.doctorContact, () =>
+      this.deliverOnce(`${eventKey}:doctor`, appointment.doctorContact, () =>
         this.doctorChannel.send({
           to: appointment.doctorContact,
           template: "emergency-appointment-alert",
@@ -72,9 +69,8 @@ class EmergencyAppointmentNotifier {
 }
 
 function validateAppointment(appointment) {
-  if (!appointment || !appointment.id || !appointment.reference ||
-      !appointment.patientContact || !appointment.doctorContact || !appointment.scheduledAt) {
-    throw new Error("Appointment id, reference, contacts, and scheduled time are required");
+  if (!appointment || !appointment.id || !appointment.reference || !appointment.scheduledAt) {
+    throw new Error("Appointment id, reference, and scheduled time are required");
   }
   if (appointment.urgency !== "EMERGENCY") {
     throw new Error("Emergency notifier accepts emergency appointments only");
